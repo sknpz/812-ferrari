@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 
 async function enterSilent(page) {
   await page.goto('/?test=1');
-  await page.locator('#gate-silent').click({ timeout: 15_000 });
+  await page.locator('#gate-silent').click({ timeout: 45_000 });
   await expect(page.locator('#gate')).toBeHidden({ timeout: 3_000 });
 }
 

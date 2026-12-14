@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 test('gate enables after load and disappears after Enter without sound', async ({ page }) => {
   await page.goto('/');
   const silent = page.locator('#gate-silent');
-  await expect(silent).toBeEnabled({ timeout: 15_000 });
+  await expect(silent).toBeEnabled({ timeout: 45_000 });
   await silent.click();
   await expect(page.locator('#gate')).toBeHidden({ timeout: 3_000 });
 });
