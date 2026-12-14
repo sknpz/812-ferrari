@@ -68,3 +68,5 @@ body.locked { overflow: hidden; }
   position: relative; z-index: 2; padding: 4rem 6vw 3rem; font-size: 11px; letter-spacing: 0.08em; color: #6a6a6a;
 }
 #disclaimer .credits { margin-top: 0.6rem; white-space: pre-line; }
+
+[hidden] { display: none !important; }
