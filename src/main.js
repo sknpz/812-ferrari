@@ -9,8 +9,12 @@ import { ASSETS, creditsText } from './core/credits.js';
 import { mountGate } from './ui/gate.js';
 import { mountMute } from './ui/mute.js';
 import { createAudioEngine } from './audio/engine.js';
-import { createStage, hasWebGL } from './scene/stage.js';
+import { createStage, hasWebGL, CAMERA_TARGET } from './scene/stage.js';
+import { createBackdrop } from './scene/backdrop.js';
 import { loadCar } from './scene/car.js';
+import { buildIntroTimeline, bindChapterOneScroll } from './scene/intro.js';
+import { createSmoothScroll, bindScrollLock } from './scroll/smooth.js';
+import { mountChapterIndicator } from './ui/chapter-indicator.js';
 
 const MODEL_URL = '/models/812.glb';
 const SAMPLES = { ignition: '/audio/ignition.mp3', idle: '/audio/idle.mp3' };
@@ -32,8 +36,6 @@ store.subscribe(({ phase }) => {
   if (phase !== 'intro' || store.isMuted() || audio.isUnlocked()) return;
   audio.unlock().then(() => {
     audio.setMuted(false);
-    audio.play('ignition'); // Task 8 moves this into the intro timeline
-    setTimeout(() => audio.play('idle', { loop: true }), 1600);
   });
 });
 
@@ -46,13 +48,26 @@ mountGate(document.getElementById('gate'), {
   onRetry: () => location.reload(),
 });
 
-let car = null;
+const smooth = createSmoothScroll();
+bindScrollLock(store, smooth);
+const indicator = mountChapterIndicator(document.getElementById('chapter-indicator'));
+const overlay = {
+  backdrop: stage ? createBackdrop(stage, CAMERA_TARGET) : null,
+  title: document.querySelector('.ch1-title'),
+  line: document.querySelector('.ch1-line'),
+};
+
 if (stage) {
-  loadCar(MODEL_URL, { onProgress: (f) => progress.update('car', f) })
-    .then((c) => {
-      car = c;
-      stage.add(c.root);
-      if (isTest) window.__car = c;
-    })
-    .catch((err) => progress.fail('car', err));
+  const carReady = loadCar(MODEL_URL, { onProgress: (f) => progress.update('car', f) })
+    .then((car) => {
+      stage.add(car.root);
+      if (isTest) window.__car = car;
+      return car;
+    });
+  carReady.catch((err) => progress.fail('car', err));
+
+  store.subscribe(({ phase }) => {
+    if (phase === 'intro') carReady.then((car) => buildIntroTimeline({ stage, car, audio, overlay, store }));
+    if (phase === 'scroll') bindChapterOneScroll({ stage, overlay, indicator });
+  });
 }

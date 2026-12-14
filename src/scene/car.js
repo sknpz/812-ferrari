@@ -5,8 +5,8 @@ export const CAR_CONFIG = {
   rotationY: 0, // per-model correction so the nose faces +x
   hideMeshes: [], // mesh names to hide (badges, plates)
   headlightFallback: [
-    { x: 2.18, y: 0.66, z: 0.62 },
-    { x: 2.18, y: 0.66, z: -0.62 },
+    { x: 2.43, y: 0.6, z: 0.62 },
+    { x: 2.43, y: 0.6, z: -0.62 },
   ],
 };
 
