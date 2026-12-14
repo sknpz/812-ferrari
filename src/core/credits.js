@@ -3,6 +3,7 @@ const FONT_ONLY = ['OFL-1.1'];
 
 /** Every third-party asset shipped with the site. Licenses are checked by validateAssets. */
 export const ASSETS = [
+  { id: 'model-812', label: '"2017 Cavallo 812 Superfast" 3D model', path: '/models/812.glb', author: 'DisneyCars (sketchfab.com/supercarmodels)', sourceUrl: 'https://sketchfab.com/3d-models/2017-cavallo-812-superfast-78af4b539c7e46e5b19fe7e5a7c33902', license: 'CC-BY-4.0', optional: false },
   { id: 'font-anton', label: 'Anton typeface', path: '@fontsource/anton', author: 'Vernon Adams', sourceUrl: 'https://fonts.google.com/specimen/Anton', license: 'OFL-1.1', optional: false },
   { id: 'font-inter', label: 'Inter typeface', path: '@fontsource/inter', author: 'Rasmus Andersson', sourceUrl: 'https://rsms.me/inter/', license: 'OFL-1.1', optional: false },
 ];

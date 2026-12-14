@@ -2,8 +2,8 @@ import * as THREE from 'three';
 
 export const CAR_CONFIG = {
   length: 4.7, // metres, after normalisation; nose points +x
-  rotationY: 0, // per-model correction so the nose faces +x
-  hideMeshes: [], // mesh names to hide (badges, plates)
+  rotationY: 0, // extra correction after auto-orientation (headlights → +x)
+  hideMeshes: [/badge/i], // mesh-name patterns to hide (manufacturer badges, plates)
   headlightFallback: [
     { x: 2.43, y: 0.6, z: 0.62 },
     { x: 2.43, y: 0.6, z: -0.62 },
@@ -18,15 +18,22 @@ const RX = {
   paint: /(paint|body|carpaint|vernice)/i,
 };
 
-/** Index lists of meshes that look like paint, headlights or glass, by mesh/material name. */
+/**
+ * Index lists of meshes that look like paint, headlights or glass.
+ * Headlights match on material name first (a lamp housing is often named "headlight…" too);
+ * mesh names are only a fallback when no material matches.
+ */
 export function classifyMeshes(entries) {
   const out = { paint: [], headlights: [], glass: [] };
+  const byMaterial = [];
+  const byName = [];
   entries.forEach(({ name = '', materialName = '' }, i) => {
-    const both = `${name} ${materialName}`;
-    if (RX.headlights.test(both)) out.headlights.push(i);
-    if (RX.glass.test(both)) out.glass.push(i);
+    if (RX.headlights.test(materialName)) byMaterial.push(i);
+    else if (RX.headlights.test(name)) byName.push(i);
+    if (RX.glass.test(`${name} ${materialName}`)) out.glass.push(i);
     else if (RX.paint.test(materialName)) out.paint.push(i);
   });
+  out.headlights = byMaterial.length ? byMaterial : byName;
   return out;
 }
 
@@ -77,24 +84,43 @@ export function createPlaceholderCar() {
   return { root, paint: [paint], headlights };
 }
 
-function normalise(root) {
-  root.rotation.y = CAR_CONFIG.rotationY;
-  root.updateMatrixWorld(true);
-  let box = new THREE.Box3().setFromObject(root);
-  const size = box.getSize(new THREE.Vector3());
-  root.scale.multiplyScalar(CAR_CONFIG.length / Math.max(size.x, size.z));
-  root.updateMatrixWorld(true);
-  box = new THREE.Box3().setFromObject(root);
-  const c = box.getCenter(new THREE.Vector3());
-  root.position.set(-c.x, -box.min.y, -c.z);
+const LENS_FULL_AT = 1.5; // emissive intensity at which a transparent lens is fully opaque
+
+/** Centre of a set of objects in world space. */
+function centreOf(objects) {
+  const box = new THREE.Box3();
+  objects.forEach((o) => box.expandByObject(o));
+  return box.getCenter(new THREE.Vector3());
 }
 
-function prepareGltf(scene) {
+/** Turns `pivot` about y so `front` objects point +x, then scales to CAR_CONFIG.length, centres and floors it. */
+function normalise(pivot, front) {
+  pivot.updateMatrixWorld(true);
+  let yaw = CAR_CONFIG.rotationY;
+  if (front.length) {
+    const d = centreOf(front).sub(new THREE.Box3().setFromObject(pivot).getCenter(new THREE.Vector3()));
+    yaw += Math.atan2(d.z, d.x);
+  }
+  pivot.rotation.y = yaw;
+  pivot.updateMatrixWorld(true);
+  let box = new THREE.Box3().setFromObject(pivot);
+  const size = box.getSize(new THREE.Vector3());
+  pivot.scale.multiplyScalar(CAR_CONFIG.length / Math.max(size.x, size.z));
+  pivot.updateMatrixWorld(true);
+  box = new THREE.Box3().setFromObject(pivot);
+  const c = box.getCenter(new THREE.Vector3());
+  pivot.position.set(-c.x, -box.min.y, -c.z);
+  pivot.updateMatrixWorld(true);
+}
+
+/** Prepares a loaded glTF scene: paint, glowing headlights, hidden badges, orientation and scale. */
+export function prepareGltf(scene) {
   const meshes = [];
   scene.traverse((o) => {
     if (!o.isMesh) return;
-    if (CAR_CONFIG.hideMeshes.includes(o.name)) { o.visible = false; return; }
+    if (CAR_CONFIG.hideMeshes.some((rx) => rx.test(o.name))) { o.visible = false; return; }
     o.castShadow = true;
+    o.receiveShadow = true;
     meshes.push(o);
   });
   const groups = classifyMeshes(meshes.map((m) => ({ name: m.name, materialName: m.material?.name ?? '' })));
@@ -104,27 +130,35 @@ function prepareGltf(scene) {
 
   let headlights = groups.headlights.map((i) => {
     const m = meshes[i];
-    m.material = m.material.clone();
-    m.material.emissive = new THREE.Color('#ffffff');
-    m.material.emissiveIntensity = 0;
+    const mat = m.material.clone();
+    mat.userData.lens = mat.transparent && mat.opacity < 0.5;
+    if (mat.userData.lens) { mat.color = new THREE.Color('#000000'); mat.opacity = 0; }
+    mat.emissive = new THREE.Color('#ffffff');
+    mat.emissiveIntensity = 0;
+    m.material = mat;
     return m;
   });
 
+  const pivot = new THREE.Group();
+  pivot.add(scene);
   const root = new THREE.Group();
-  root.add(scene);
-  normalise(scene);
+  root.add(pivot);
+  normalise(pivot, headlights);
   if (!headlights.length) {
     headlights = fallbackHeadlights();
     root.add(...headlights);
   }
-  return { root, paint: [paint], headlights };
+  return finish({ root, paint: [paint], headlights }, false);
 }
 
 function finish({ root, paint, headlights }, isPlaceholder) {
   return {
     root, paint, headlights, isPlaceholder,
     setHeadlights(intensity) {
-      headlights.forEach((m) => { m.material.emissiveIntensity = intensity; });
+      headlights.forEach((m) => {
+        m.material.emissiveIntensity = intensity;
+        if (m.material.userData.lens) m.material.opacity = Math.min(1, intensity / LENS_FULL_AT);
+      });
     },
   };
 }
@@ -149,5 +183,5 @@ export async function loadCar(url, { onProgress = () => {}, dracoPath = '/draco/
   const loader = new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath(dracoPath));
   const gltf = await loader.loadAsync(url, (e) => { if (e.total) onProgress(Math.min(0.99, e.loaded / e.total)); });
   onProgress(1);
-  return finish(prepareGltf(gltf.scene), false);
+  return prepareGltf(gltf.scene);
 }
