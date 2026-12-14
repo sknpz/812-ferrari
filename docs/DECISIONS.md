@@ -108,3 +108,41 @@ Avaliação do autor: o som soava "totalmente eletrônico, de jogo dos anos 90",
 - **FLAC, não MP3:** o MP3 acrescenta silêncio no começo, o que quebraria a emenda e o loop.
 - **Emenda no relógio do áudio:** `engine.js` agenda o `idle` no instante exato em que a partida termina (`ignitionEnd`). A intro pede o `idle` pela timeline do GSAP, que roda na thread principal e pode chegar alguns milissegundos antes ou depois.
 - O sintetizador continua como reserva se as gravações não carregarem.
+
+## Segunda avaliação (2026-12-14)
+
+O autor reprovou também a gravação real ("ainda tá horrível"), apontou defeitos de reflexo durante a rolagem e achou o escudo de "qualidade extremamente baixa".
+
+### Som desligado
+
+- `FEATURES.sound = false` (`src/core/features.js`). A tela de entrada mostra um único **Enter** (o botão mantém o id `#gate-silent`), o botão de som some e nada é criado: um objeto mudo recebe as chamadas da intro.
+- As gravações saíram de `public/audio/` e dos créditos. O motor de áudio (emenda no relógio do áudio, sintetizador de reserva) continua pronto para quando houver um som bom.
+- Lição: gravação de *spotter* (microfone de câmera ou celular, na rua, comprimida para o YouTube) não serve, mesmo sendo do carro certo. É preciso gravação profissional de campo.
+
+### Reflexos durante a rolagem
+
+O que aparecia em sequência de quadros da rolagem do capítulo 1, e a correção de cada um:
+
+| Defeito | Causa | Correção |
+|---|---|---|
+| Pontos brancos estourados que surgem e somem (base do para-brisa, para-lama, cabine) | O `SpotLight` é um ponto: no verniz quase espelhado ele gera um brilho de poucos pixels, que o bloom transforma em bolas, e que pula de faceta em faceta enquanto a câmera gira | Luz-chave de área (`RectAreaLight`, 5,2 × 2,4 m, a mesma softbox refletida no verniz). Área de luz não projeta mapa de sombra, então entrou uma **sombra de contato** (`scene/contactShadow.js`) calculada uma vez quando o carro entra (`stage.refreshShadows()` refaz) |
+| Reflexos ondulados e em zigue-zague no ombro e nas portas | Normais da malha com poucos polígonos e comprimidas pelo Draco (10 bits), num verniz com rugosidade 0,025 | `clearcoatRoughness` 0,05 e softboxes laterais mais largas e suaves. **Recalcular as normais (`toCreasedNormals`) foi testado e piorou** (mais zigue-zague), então foi descartado |
+| Bordas serrilhadas, inclusive no contorno do escudo | O `EffectComposer` renderiza num alvo sem multisampling: o `antialias: true` do canvas não vale com pós-processamento | MSAA 4× no alvo do composer |
+
+### Escudo
+
+- No tamanho real da tela o escudo tem uns 20 × 28 px. O que pesava era o serrilhado, a falta de borda e o traço fino demais para sobreviver à redução.
+- **Borda no contorno da peça:** `dressBadge` calcula a envoltória convexa dos vértices projetados (a peça é fechada, então não há arestas abertas para seguir) e passa à textura (`texture.userData.setOutline`), que redesenha com a borda preta exatamente na borda da peça.
+- Textura em 1024 × 1220, cavalo maior, letras mais grossas, anisotropia 16.
+- **Supersampling:** telas de DPR 1 renderizam a 1,5× (`MIN_RENDER_SCALE`), o que deixa todos os detalhes pequenos mais nítidos.
+
+### Custo
+
+Medido no Brave headless com a GPU (RTX 5060), sem vsync, depois da intro:
+
+| Tela | Buffer interno | fps |
+|---|---|---|
+| 1920 × 1080 | 2880 × 1620 | ~390 |
+| 2560 × 1440 | 3840 × 2160 | ~235 |
+
+GPU integrada não foi medida com as mudanças (antes rodava a ~48 fps a 1080p, sem supersampling).

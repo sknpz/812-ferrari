@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
 import { ASSETS, TRADEMARK_NOTICE, validateAssets, creditsText } from '../../src/core/credits.js';
 
 const base = { path: '/x', author: 'Someone', sourceUrl: 'https://example.com', optional: false };
@@ -18,10 +19,12 @@ describe('credits', () => {
     expect(validateAssets(['CC0-1.0', 'CC-BY-3.0', 'CC-BY-4.0', 'CC-BY-NC-4.0'].map((license, i) => ({ ...base, id: `a${i}`, license })))).toEqual([]);
   });
 
-  it('every shipped recording is credited', () => {
-    const audio = ASSETS.filter((a) => a.path.startsWith('/audio/'));
-    expect(audio.map((a) => a.path).sort()).toEqual(['/audio/idle.flac', '/audio/ignition.flac']);
-    expect(validateAssets(audio)).toEqual([]);
+  it('every shipped file under public/ is in the manifest, and every manifest file exists', () => {
+    const shipped = ['audio', 'models', 'textures']
+      .flatMap((dir) => (fs.existsSync(`public/${dir}`) ? fs.readdirSync(`public/${dir}`).map((f) => `/${dir}/${f}`) : []))
+      .filter((p) => !/LICENSE|\.txt$/i.test(p) && !p.startsWith('/textures/')); // the horse is a trademark, see TRADEMARK_NOTICE
+    const listed = ASSETS.map((a) => a.path).filter((p) => p.startsWith('/'));
+    expect(listed.sort()).toEqual(shipped.sort());
   });
 
   it('creditsText ends with the trademark notice for the badge', () => {

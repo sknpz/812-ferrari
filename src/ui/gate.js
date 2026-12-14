@@ -6,9 +6,14 @@ const FAILED = 'Failed to load. Retry';
  * Entry screen: real load progress, sound choice, error/retry.
  * Leaves with a clip-path wipe once the phase becomes 'intro'.
  */
-export function mountGate(root, { store, progress, onRetry, hasWebGL }) {
+export function mountGate(root, { store, progress, onRetry, hasWebGL, sound = true }) {
   const $ = (s) => root.querySelector(s);
-  const soundBtn = $('#gate-sound');
+  if (!sound) {
+    // No sound to offer: one plain "Enter" (it keeps the silent button's id and behaviour).
+    $('#gate-sound')?.remove();
+    $('#gate-silent').textContent = 'Enter';
+  }
+  const soundBtn = $('#gate-sound') ?? { disabled: true, addEventListener() {}, removeEventListener() {} };
   const silentBtn = $('#gate-silent');
   const counter = $('#gate-progress');
   const fill = $('.gate-bar-fill');

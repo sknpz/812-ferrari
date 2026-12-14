@@ -1,13 +1,12 @@
 const ALLOWED = ['CC0-1.0', 'CC-BY-3.0', 'CC-BY-4.0', 'CC-BY-NC-4.0'];
 const FONT_ONLY = ['OFL-1.1'];
 
-const COMMONS_812 = 'https://commons.wikimedia.org/wiki/File:Ferrari_812_Superfast_-_engine_and_exhaust_sound_(YouTube_UbQ5e4z5WXc).opus';
-
-/** Every third-party asset shipped with the site. Licenses are checked by validateAssets. */
+/**
+ * Every third-party asset shipped with the site. Licenses are checked by validateAssets.
+ * Engine recordings return here when a good one is chosen (see FEATURES.sound).
+ */
 export const ASSETS = [
   { id: 'model-812', label: '"2017 Cavallo 812 Superfast" 3D model', path: '/models/812.glb', author: 'DisneyCars (sketchfab.com/supercarmodels)', sourceUrl: 'https://sketchfab.com/3d-models/2017-cavallo-812-superfast-78af4b539c7e46e5b19fe7e5a7c33902', license: 'CC-BY-4.0', optional: false },
-  { id: 'audio-ignition', label: 'Ferrari 812 Superfast engine sound (cold start, trimmed)', path: '/audio/ignition.flac', author: 'Hungarian Supercar Spotters, via Wikimedia Commons', sourceUrl: COMMONS_812, license: 'CC-BY-3.0', optional: true },
-  { id: 'audio-idle', label: 'Ferrari 812 Superfast engine sound (idle loop, trimmed)', path: '/audio/idle.flac', author: 'Hungarian Supercar Spotters, via Wikimedia Commons', sourceUrl: COMMONS_812, license: 'CC-BY-3.0', optional: true },
   { id: 'font-anton', label: 'Anton typeface', path: '@fontsource/anton', author: 'Vernon Adams', sourceUrl: 'https://fonts.google.com/specimen/Anton', license: 'OFL-1.1', optional: false },
   { id: 'font-inter', label: 'Inter typeface', path: '@fontsource/inter', author: 'Rasmus Andersson', sourceUrl: 'https://rsms.me/inter/', license: 'OFL-1.1', optional: false },
 ];

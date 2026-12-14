@@ -9,6 +9,7 @@ import { ASSETS, creditsText } from './core/credits.js';
 import { mountGate } from './ui/gate.js';
 import { mountMute } from './ui/mute.js';
 import { createAudioEngine } from './audio/engine.js';
+import { FEATURES } from './core/features.js';
 import { createStage, hasWebGL, CAMERA_TARGET } from './scene/stage.js';
 import { createBackdrop } from './scene/backdrop.js';
 import { loadCar } from './scene/car.js';
@@ -29,17 +30,24 @@ if (isTest) window.__stage = stage;
 const progress = createProgress({ car: 3, warmup: 1 });
 if (!webgl) progress.update('warmup', 1);
 
-const audio = createAudioEngine({ samples: SAMPLES });
-audio.setMuted(store.isMuted());
-mountMute(document.getElementById('mute'), { store, audio });
+// With sound switched off (FEATURES.sound) nothing is created: a silent stand-in takes the intro's cues.
+const SILENT = { play() {}, setMuted() {}, isUnlocked: () => false, unlock: async () => {} };
+const audio = FEATURES.sound ? createAudioEngine({ samples: SAMPLES }) : SILENT;
+const muteButton = document.getElementById('mute');
+if (FEATURES.sound) {
+  audio.setMuted(store.isMuted());
+  mountMute(muteButton, { store, audio });
 
-// Runs inside the gate's click handler, so the AudioContext is created in a user gesture.
-store.subscribe(({ phase }) => {
-  if (phase !== 'intro' || store.isMuted() || audio.isUnlocked()) return;
-  audio.unlock().then(() => {
-    audio.setMuted(false);
+  // Runs inside the gate's click handler, so the AudioContext is created in a user gesture.
+  store.subscribe(({ phase }) => {
+    if (phase !== 'intro' || store.isMuted() || audio.isUnlocked()) return;
+    audio.unlock().then(() => {
+      audio.setMuted(false);
+    });
   });
-});
+} else {
+  muteButton.hidden = true;
+}
 
 document.querySelector('#disclaimer .credits').textContent = creditsText(ASSETS);
 
@@ -47,6 +55,7 @@ mountGate(document.getElementById('gate'), {
   store,
   progress,
   hasWebGL: webgl,
+  sound: FEATURES.sound,
   onRetry: () => location.reload(),
 });
 

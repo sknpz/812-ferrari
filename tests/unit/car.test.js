@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { classifyMeshes, loadCar, prepareGltf } from '../../src/scene/car.js';
@@ -213,6 +213,21 @@ describe('prepareGltf', () => {
     const pts = drawnVertices(badge);
     expect(pts.every((p) => Math.abs(p.z) > 0.3)).toBe(true); // only the sides remain
     expect(pts.some((p) => p.z > 0) && pts.some((p) => p.z < 0)).toBe(true);
+  });
+
+  it("hands the shield's outline (its boundary edges, in UV) to the texture so the border matches the part", () => {
+    const scene = fakeGltfScene();
+    const tex = new THREE.Texture();
+    const setOutline = vi.fn();
+    tex.userData.setOutline = setOutline;
+    prepareGltf(scene, { badgeTexture: tex });
+    expect(setOutline).toHaveBeenCalledOnce();
+    const segments = setOutline.mock.calls[0][0];
+    expect(segments.length).toBeGreaterThan(3);
+    expect(segments.flat().every((c) => c >= -1e-6 && c <= 1 + 1e-6)).toBe(true);
+    // a box seen from the side: its outline runs along u = 0, u = 1, v = 0 and v = 1
+    const touches = (k, val) => segments.some((s) => Math.abs(s[k] - val) < 1e-6 && Math.abs(s[k + 2] - val) < 1e-6);
+    expect(touches(0, 0) && touches(0, 1) && touches(1, 0) && touches(1, 1)).toBe(true);
   });
 
   it('shield UVs fill 0..1 on each side, upright (v grows with height)', () => {

@@ -13,7 +13,9 @@ export const CAR_CONFIG = {
 
 // Rosso Corsa as a solid (non-metallic) paint under a thick clear coat: the base stays a deep,
 // slightly soft red and every sharp reflection comes from the clear coat, as on a real car.
-const PAINT = { color: '#a8000b', metalness: 0, roughness: 0.36, clearcoat: 1, clearcoatRoughness: 0.025 };
+// clearcoatRoughness 0.05, not mirror-sharp: the model's normals (low-poly, Draco-quantised) make
+// a perfect mirror show wavy, zig-zag reflections. Recomputing normals made it worse (tested).
+const PAINT = { color: '#a8000b', metalness: 0, roughness: 0.36, clearcoat: 1, clearcoatRoughness: 0.05 };
 
 const FINISHES = {
   carbon: () => new THREE.MeshPhysicalMaterial({ name: 'finish-carbon', color: '#09090a', metalness: 0.15, roughness: 0.42, clearcoat: 0.8, clearcoatRoughness: 0.06 }),
@@ -157,6 +159,21 @@ function normalise(pivot, front) {
   pivot.updateMatrixWorld(true);
 }
 
+/** Convex hull of 2D points, counter-clockwise (Andrew's monotone chain). */
+function convexHull(points) {
+  const p = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  if (p.length < 3) return p;
+  const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const half = (pts) => pts.reduce((h, q) => {
+    while (h.length >= 2 && cross(h[h.length - 2], h[h.length - 1], q) <= 0) h.pop();
+    h.push(q);
+    return h;
+  }, []);
+  const lower = half(p);
+  const upper = half(p.reverse());
+  return [...lower.slice(0, -1), ...upper.slice(0, -1)];
+}
+
 /**
  * Turns the badge mesh into the two fender shields: drops the pieces near the centre line (the nose
  * emblem) and projects `texture` flat onto each side, upright and never mirrored. Needs the car
@@ -190,6 +207,12 @@ function dressBadge(mesh, texture, root) {
   geo.setIndex(kept);
   geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   mesh.geometry = geo;
+
+  // The shield's outline as seen from outside, so the texture can draw its border exactly on the
+  // part's edge. The part is closed (it has a back), so there are no open edges to follow; its
+  // projected convex hull is the visible silhouette. Both sides share it (they are mirror images).
+  const hull = convexHull(used.filter((i) => world[i].z > 0).map((i) => [uv[i * 2], uv[i * 2 + 1]]));
+  texture.userData.setOutline?.(hull.map((p, k) => [...p, ...hull[(k + 1) % hull.length]]));
   // Enamel shield under lacquer.
   mesh.material = new THREE.MeshPhysicalMaterial({ name: 'finish-badge', map: texture, metalness: 0, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.03 });
   mesh.castShadow = false;

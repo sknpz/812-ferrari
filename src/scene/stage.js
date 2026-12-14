@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
+import { createContactShadow } from './contactShadow.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
@@ -7,6 +9,9 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 
 export const CAMERA_START = new THREE.Vector3(4.8, 1.1, 6.2);
 export const CAMERA_TARGET = new THREE.Vector3(0, 0.5, 0);
+
+/** Key light (overhead area light) once the studio is lit (the intro ramps it from 0). */
+export const KEY_INTENSITY = 5;
 
 /** Environment strength once the studio is lit (the intro ramps it from 0). */
 export const ENV_INTENSITY = 0.9;
@@ -31,19 +36,22 @@ export function createStudioScene() {
     scene.add(m);
     return m;
   };
-  panel(5, 2.4, 3, [0, 5.5, 0], [Math.PI / 2, 0, 0]); // overhead
-  panel(8, 0.35, 6, [0, 2.2, 4.5], [0, 0, 0]); // flank strip, camera side
-  panel(8, 0.35, 4, [0, 2.2, -4.5], [0, 0, 0]); // flank strip, far side
-  panel(8, 0.2, 2.5, [0, 0.9, 5], [0, 0, 0]); // low strip: a second line lower on the doors
-  panel(0.4, 3, 3, [-5.5, 1.8, 2.5], [0, Math.PI / 2, 0]); // rear rim
-  panel(0.4, 3, 2, [5.5, 1.8, -2.5], [0, Math.PI / 2, 0]); // front rim
+  // Wide, moderate panels: thin hot strips would trace every imperfection of the model's normals.
+  panel(5, 2.4, 3, [0, 5.5, 0], [Math.PI / 2, 0, 0]); // overhead (matches the key light)
+  panel(8, 0.9, 3.2, [0, 2.3, 4.5], [0, 0, 0]); // flank strip, camera side
+  panel(8, 0.9, 1.8, [0, 2.3, -4.5], [0, 0, 0]); // flank strip, far side
+  panel(0.6, 3, 2, [-5.5, 1.8, 2.5], [0, Math.PI / 2, 0]); // rear rim
+  panel(0.6, 3, 1.4, [5.5, 1.8, -2.5], [0, Math.PI / 2, 0]); // front rim
   return scene;
 }
+
+/** Render scale floor: low-DPR screens are supersampled so small details (the shield) stay crisp. */
+export const MIN_RENDER_SCALE = 1.5;
 
 export function computeViewport(w, h, maxDpr = 2, devicePixelRatio = globalThis.devicePixelRatio || 1) {
   const width = Math.max(1, Math.floor(w));
   const height = Math.max(1, Math.floor(h));
-  return { width, height, dpr: Math.min(devicePixelRatio, maxDpr), aspect: width / height };
+  return { width, height, dpr: Math.min(Math.max(devicePixelRatio, MIN_RENDER_SCALE), maxDpr), aspect: width / height };
 }
 
 export function hasWebGL() {
@@ -131,37 +139,39 @@ export function createStage(canvas, { preserveDrawingBuffer = false } = {}) {
   // Khronos PBR Neutral keeps saturated reds red; ACES shifts them toward orange and flattens them.
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  renderer.shadowMap.autoUpdate = false; // car and key light are static: re-render shadows only on demand
-
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#070707');
   const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(createStudioScene(), 0.02).texture;
+  scene.environment = pmrem.fromScene(createStudioScene(), 0.04).texture;
   scene.environmentIntensity = ENV_INTENSITY;
 
   const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 100);
   camera.position.copy(CAMERA_START);
   camera.lookAt(CAMERA_TARGET);
 
-  const spot = new THREE.SpotLight('#ffffff', 60, 20, 0.45, 0.8, 1.6);
-  spot.position.set(0, 7, 0);
-  spot.target.position.set(0, 0, 0);
-  spot.castShadow = true;
-  spot.shadow.mapSize.set(2048, 2048);
-  spot.shadow.bias = -0.0002;
-  scene.add(spot, spot.target);
+  // Key light: an overhead softbox (area light), the same panel the clear coat reflects. A point-like
+  // spotlight left pin-prick highlights that bloomed into dots and jumped between facets as the
+  // camera orbited. Area lights cast no shadow map, hence the baked contact shadow below.
+  RectAreaLightUniformsLib.init();
+  const key = new THREE.RectAreaLight('#ffffff', KEY_INTENSITY, 5.2, 2.4);
+  key.position.set(0, 4.2, 0);
+  key.lookAt(0, 0, 0);
+  scene.add(key);
 
   const floor = new THREE.Mesh(
     new THREE.CircleGeometry(14, 96),
     new THREE.MeshStandardMaterial({ color: '#0a0a0a', roughness: 0.35, metalness: 0, alphaMap: radialAlphaTexture(), transparent: true }),
   );
   floor.rotation.x = -Math.PI / 2;
-  floor.receiveShadow = true;
   scene.add(floor);
 
-  const composer = new EffectComposer(renderer);
+  const shadow = createContactShadow(renderer);
+  scene.add(shadow.group);
+  let shadowDirty = false;
+
+  // 4× MSAA on the composer's buffers: without it the post-processing chain renders aliased,
+  // whatever the canvas' own antialias flag says (jagged edges, crawling badge outline).
+  const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));
   composer.addPass(new RenderPass(scene, camera));
   // Restrained: only the headlights should bloom, without washing over the nose.
   const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.32, 0.3, 0.92);
@@ -173,6 +183,7 @@ export function createStage(canvas, { preserveDrawingBuffer = false } = {}) {
   const loop = createLoop();
   loop.onTick((dt, t) => {
     finish.uniforms.uTime.value = t;
+    if (shadowDirty) { shadow.bake(scene, [floor]); shadowDirty = false; }
     composer.render(dt);
   });
 
@@ -189,9 +200,10 @@ export function createStage(canvas, { preserveDrawingBuffer = false } = {}) {
   resize();
 
   return {
-    scene, camera, renderer, composer, spot, bloom,
-    add: (obj) => { scene.add(obj); renderer.shadowMap.needsUpdate = true; },
-    refreshShadows: () => { renderer.shadowMap.needsUpdate = true; },
+    scene, camera, renderer, composer, key, bloom,
+    add: (obj) => { scene.add(obj); shadowDirty = true; },
+    /** Re-bakes the contact shadow on the next frame (call after moving the car). */
+    refreshShadows: () => { shadowDirty = true; },
     /** Compiles every material for the current scene so nothing stalls on first sight. */
     warmUp: () => renderer.compileAsync(scene, camera),
     onTick: loop.onTick,

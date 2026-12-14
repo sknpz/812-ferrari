@@ -17,7 +17,12 @@ describe('computeViewport', () => {
     const v = computeViewport(1920, 1080, 2, 3);
     expect(v.aspect).toBeCloseTo(16 / 9);
     expect(v.dpr).toBe(2);
-    expect(computeViewport(1920, 1080, 2, 1).dpr).toBe(1);
+    expect(computeViewport(1920, 1080, 2, 2).dpr).toBe(2);
+  });
+
+  it('DPR-1 screens render at 1.5× (supersampling: small details such as the shield stay crisp)', () => {
+    expect(computeViewport(1920, 1080, 2, 1).dpr).toBe(1.5);
+    expect(computeViewport(1920, 1080, 2, 1.25).dpr).toBe(1.5);
   });
 
   it('computeViewport(0,0) returns width/height ≥ 1', () => {

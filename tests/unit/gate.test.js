@@ -76,6 +76,15 @@ describe('gate', () => {
     expect(store.getPhase()).toBe('loading');
   });
 
+  it('sound disabled: a single "Enter" button (the silent one), no sound choice', () => {
+    mountGate(root, { store, progress, onRetry, hasWebGL: true, sound: false });
+    expect($('#gate-sound')).toBeNull();
+    expect($('#gate-silent').textContent).toBe('Enter');
+    progress.update('car', 1);
+    $('#gate-silent').click();
+    expect(store.getPhase()).toBe('intro');
+  });
+
   it("hasWebGL=false shows 'This experience needs WebGL. Try a recent desktop Chrome.' and no buttons", () => {
     mountGate(root, { store, progress, onRetry, hasWebGL: false });
     expect($('#gate-error').hidden).toBe(false);

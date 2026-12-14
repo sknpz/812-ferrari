@@ -1,10 +1,10 @@
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { CAMERA_TARGET, ENV_INTENSITY } from './stage.js';
+import { CAMERA_TARGET, ENV_INTENSITY, KEY_INTENSITY } from './stage.js';
 
 gsap.registerPlugin(ScrollTrigger);
 
-const SPOT_ON = 60;
+const KEY_ON = KEY_INTENSITY;
 const ENV_ON = ENV_INTENSITY;
 const BACKDROP_RISE = 0.8; // world units the "812" rises while revealing
 const END = 6.5;
@@ -19,7 +19,7 @@ export function buildIntroTimeline({ stage, car, audio, overlay, store }) {
   const tl = gsap.timeline({ defaults: { ease: 'power2.out' } });
 
   tl.addLabel('dark', 0)
-    .set(stage.spot, { intensity: 0 }, 'dark')
+    .set(stage.key, { intensity: 0 }, 'dark')
     .set(stage.scene, { environmentIntensity: 0 }, 'dark')
     .call(() => { lights.h = 0; car.setHeadlights(0); }, [], 'dark')
     .set(overlay.backdrop.offset, { y: -BACKDROP_RISE }, 'dark')
@@ -35,7 +35,7 @@ export function buildIntroTimeline({ stage, car, audio, overlay, store }) {
     .to(lights, { h: 3, duration: 0.22, ease: 'power1.in', onUpdate: setLights });
 
   tl.addLabel('lights', 1.6)
-    .to(stage.spot, { intensity: SPOT_ON, duration: 1.8 }, 'lights')
+    .to(stage.key, { intensity: KEY_ON, duration: 1.8 }, 'lights')
     .to(stage.scene, { environmentIntensity: ENV_ON, duration: 2.4 }, 'lights+=0.4');
 
   tl.addLabel('reveal', 2.4)

@@ -23,25 +23,23 @@ Site imersivo de apresentação da **Ferrari 812 Superfast**, feito como peça d
 
 ## ⏸ Retomar aqui
 
-A primeira avaliação da abertura (2026-12-14) deu estes resultados, já aplicados:
+Avaliações da abertura em 2026-12-14 (detalhes em [DECISIONS.md](docs/DECISIONS.md)):
 
-| Ponto | Avaliação | O que mudou |
-|---|---|---|
-| Som | O V12 sintetizado soava "eletrônico, de jogo dos anos 90" | Gravação real de uma 812 Superfast (partida a frio + marcha lenta), CC BY 3.0 |
-| Pintura | "Muito gameficada" | Materiais por tipo de peça, estúdio com softboxes refletidas no verniz e tone mapping neutro |
-| Escudo no para-lama | Fica, com o logo oficial | Escudo amarelo com o Cavallino nos dois para-lamas |
-| Ritmo da intro (~6,5 s) | Aprovado | — |
+| Ponto | Situação |
+|---|---|
+| Som | **Desligado por enquanto.** O sintetizado e a 1ª gravação real foram reprovados de ouvido. Busca por uma gravação profissional em andamento; para religar, `FEATURES.sound` em `src/core/features.js` |
+| Pintura | Materiais por peça, estúdio com softboxes, luz-chave de área (sem pontos estourados ao rolar), MSAA e supersampling |
+| Escudo no para-lama | Escudo oficial nos dois lados, com borda no contorno da peça |
+| Ritmo da intro (~6,5 s) | Aprovado |
 
 Falta:
-1. **Ouvir o som novo:** rode `npm run build && npm run preview`, abra no Chrome e entre **com som**. Os trechos e o motivo de cada corte estão em [DECISIONS.md](docs/DECISIONS.md#som-gravação-real).
+1. Escolher o som (lista de candidatos em [NEXT-STEPS.md](docs/NEXT-STEPS.md)).
 2. Fazer a revisão de código independente do branch.
 3. Fechar a Fase 1 e planejar a Fase 2.
 
-Detalhes em [docs/NEXT-STEPS.md](docs/NEXT-STEPS.md).
-
 ## A experiência (Fase 1)
 
-1. **Tela de entrada:** um "812" gigante e um contador `000 → 100` que mede o carregamento real (modelo 3D e compilação dos shaders). Os botões *Enter with sound* e *Enter without sound* só liberam ao fim. A saída é uma cortina em `clip-path`.
+1. **Tela de entrada:** um "812" gigante e um contador `000 → 100` que mede o carregamento real (modelo 3D e compilação dos shaders). O botão *Enter* (com o som ligado: *Enter with sound* / *Enter without sound*) só libera ao fim. A saída é uma cortina em `clip-path`.
 2. **Intro (~6,5 s, a rolagem fica travada):**
    - escuro total;
    - ignição do V12, com os faróis piscando duas vezes antes de firmar;
@@ -53,11 +51,11 @@ Detalhes em [docs/NEXT-STEPS.md](docs/NEXT-STEPS.md).
    - o "812" sobe em paralaxe;
    - os textos saem com um corte de baixo para cima;
    - o indicador `01 / 06` avança.
-4. **Som:** o botão *Sound on/off* fica fixo e lembra a escolha entre visitas. O ronco é uma **gravação real de uma 812 Superfast**: a partida acompanha a ignição e emenda sem corte na marcha lenta em loop. O V12 sintetizado (Web Audio) só toca se as gravações não carregarem.
+4. **Som (desligado por enquanto):** o sistema está pronto. Tem botão *Sound on/off* que lembra a escolha, partida encadeada na marcha lenta em loop sem corte pelo relógio do áudio e o V12 sintetizado como reserva. Falta uma gravação que passe no teste de ouvido.
 
 ## Rodando
 
-Requisitos: Node 20+ e Chrome desktop com GPU (o site é pesado de propósito).
+Requisitos: Node 20+ e Chrome desktop com GPU dedicada (o site é pesado de propósito: numa RTX 5060 roda a ~390 fps em 1080p e ~235 fps em 1440p, sem vsync).
 
 ```bash
 npm install
@@ -75,14 +73,16 @@ Para trocar o modelo 3D: `sh scripts/optimize-model.sh caminho/para/scene.gltf` 
 - **Vite** com JavaScript puro, sem framework.
 - **Three.js:**
   - modelo GLTF com compressão Draco;
-  - estúdio procedural (softboxes) como ambiente PMREM e um `SpotLight` com sombra;
+  - estúdio procedural (softboxes) como ambiente PMREM;
+  - luz-chave de área (`RectAreaLight`) sobre o carro e sombra de contato calculada uma vez;
+  - MSAA 4× no pós-processamento e supersampling (render a no mínimo 1,5× em telas de DPR 1);
   - materiais por tipo de peça (pintura com verniz, fibra de carbono, cromado, vidro, borracha);
   - tone mapping Khronos PBR Neutral;
   - pós-processamento: bloom, vinheta e granulado.
 - **GSAP + ScrollTrigger** para a timeline da intro e as animações ligadas à rolagem.
 - **Lenis** para a rolagem suave.
 - **Web Audio API:** as gravações (FLAC, para o loop não ter lacuna) são encadeadas no relógio do áudio. O V12 sintetizado fica como reserva: f = rpm/60 × 6, com dentes de serra em f/2, f e 2f, distorção suave, passa-baixa que acompanha a rotação e um ruído de admissão.
-- **Vitest + jsdom** (70 testes de unidade) e **Playwright** (6 testes no navegador).
+- **Vitest + jsdom** (75 testes de unidade) e **Playwright** (6 testes no navegador).
 
 ### Estrutura
 
@@ -100,6 +100,8 @@ src/
   scene/stage.js          renderer, luz, chão, pós-processamento, loop de render
   scene/car.js            carga e preparo do modelo (orientação automática, materiais, faróis, escudos)
   scene/scudetto.js       desenha o escudo do para-lama num canvas
+  scene/contactShadow.js  sombra de contato sob o carro
+  core/features.js        interruptores (som desligado por enquanto)
   scene/backdrop.js       o "812" gigante, dentro da cena 3D
   scene/intro.js          timeline da intro e rolagem do capítulo 1
   scroll/smooth.js        Lenis + trava de rolagem
@@ -121,7 +123,6 @@ docs/
 ## Créditos
 
 - Modelo 3D: ["2017 Cavallo 812 Superfast"](https://sketchfab.com/3d-models/2017-cavallo-812-superfast-78af4b539c7e46e5b19fe7e5a7c33902) por [DisneyCars](https://sketchfab.com/supercarmodels), licença [CC-BY-4.0](http://creativecommons.org/licenses/by/4.0/). Foi otimizado com Draco, e alguns emblemas foram ocultados. Licença original em [`public/models/812-LICENSE.txt`](public/models/812-LICENSE.txt).
-- Som: ["Ferrari 812 Superfast - engine and exhaust sound"](https://commons.wikimedia.org/wiki/File:Ferrari_812_Superfast_-_engine_and_exhaust_sound_(YouTube_UbQ5e4z5WXc).opus) por Hungarian Supercar Spotters, via Wikimedia Commons, licença [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Foram recortados dois trechos (partida e marcha lenta), com filtro passa-alta em 28 Hz e ganho de +6,3 dB.
 - Escudo do para-lama: o Cavallino Rampante e o escudo são marcas da Ferrari S.p.A. Não têm licença livre e aparecem no carro só para retratá-lo fielmente. O desenho do cavalo vem do arquivo `Prancing horse.svg` da Wikipédia em inglês, onde é usado como *fair use*.
 - Fontes: [Anton](https://fonts.google.com/specimen/Anton) (Vernon Adams) e [Inter](https://rsms.me/inter/) (Rasmus Andersson), ambas OFL-1.1.
 - Referências de linguagem visual, do Awwwards: Forge Automotive (introdução guiada pela rolagem, paleta preto e vermelho), Yogi Suria (*One Thread*: narrativa 3D em capítulos com som) e Monument (tipografia e transições).

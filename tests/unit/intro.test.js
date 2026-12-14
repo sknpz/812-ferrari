@@ -12,7 +12,7 @@ function rig() {
   store.setPhase('intro');
   const stage = {
     scene: { environmentIntensity: 0.15 },
-    spot: { intensity: 60 },
+    key: { intensity: 5 },
     camera: { position: { x: 4.8, y: 1.1, z: 6.2 }, lookAt: vi.fn() },
   };
   const car = { setHeadlights: vi.fn() };
@@ -50,10 +50,10 @@ describe('intro timeline', () => {
     expect(audio.play).toHaveBeenCalledWith('idle', { loop: true });
   });
 
-  it('dark starts with spotlight, environment, headlights and backdrop off', () => {
+  it('dark starts with key light, environment, headlights and backdrop off', () => {
     const { tl, stage, car } = rig();
     tl.seek(0.1, false);
-    expect(stage.spot.intensity).toBe(0);
+    expect(stage.key.intensity).toBe(0);
     expect(stage.scene.environmentIntensity).toBe(0);
     expect(car.setHeadlights).toHaveBeenCalledWith(0);
   });
