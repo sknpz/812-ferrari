@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { buildIntroTimeline } from '../../src/scene/intro.js';
+import { ENV_INTENSITY } from '../../src/scene/stage.js';
 import { bindScrollLock } from '../../src/scroll/smooth.js';
 import { createStore } from '../../src/core/store.js';
 
@@ -60,7 +61,7 @@ describe('intro timeline', () => {
   it('settled restores environment light and shows the backdrop', () => {
     const { tl, stage, backdrop } = rig();
     tl.progress(1);
-    expect(stage.scene.environmentIntensity).toBeCloseTo(0.15);
+    expect(stage.scene.environmentIntensity).toBeCloseTo(ENV_INTENSITY);
     expect(backdrop.material.opacity).toBe(1);
     expect(backdrop.offset.y).toBe(0);
   });

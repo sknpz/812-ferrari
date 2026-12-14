@@ -1,11 +1,11 @@
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { CAMERA_TARGET } from './stage.js';
+import { CAMERA_TARGET, ENV_INTENSITY } from './stage.js';
 
 gsap.registerPlugin(ScrollTrigger);
 
 const SPOT_ON = 60;
-const ENV_ON = 0.15;
+const ENV_ON = ENV_INTENSITY;
 const BACKDROP_RISE = 0.8; // world units the "812" rises while revealing
 const END = 6.5;
 

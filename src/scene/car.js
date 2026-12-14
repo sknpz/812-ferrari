@@ -3,35 +3,79 @@ import * as THREE from 'three';
 export const CAR_CONFIG = {
   length: 4.7, // metres, after normalisation; nose points +x
   rotationY: 0, // extra correction after auto-orientation (headlights → +x)
-  hideMeshes: [/badge/i], // mesh-name patterns to hide (manufacturer badges, plates)
+  hideMeshes: [/bumperfbadge/i, /plate/i], // mesh-name patterns to hide (nose emblem, plates)
   headlightFallback: [
     { x: 2.43, y: 0.6, z: 0.62 },
     { x: 2.43, y: 0.6, z: -0.62 },
   ],
+  badgeSideMin: 0.3, // metres off the centre line: badge pieces closer than this (the nose emblem) are dropped
 };
 
-const PAINT = { color: '#B3000C', metalness: 0.6, roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.05 };
+// Rosso Corsa as a solid (non-metallic) paint under a thick clear coat: the base stays a deep,
+// slightly soft red and every sharp reflection comes from the clear coat, as on a real car.
+const PAINT = { color: '#a8000b', metalness: 0, roughness: 0.36, clearcoat: 1, clearcoatRoughness: 0.025 };
+
+const FINISHES = {
+  carbon: () => new THREE.MeshPhysicalMaterial({ name: 'finish-carbon', color: '#09090a', metalness: 0.15, roughness: 0.42, clearcoat: 0.8, clearcoatRoughness: 0.06 }),
+  chrome: () => new THREE.MeshStandardMaterial({ name: 'finish-chrome', color: '#dcdcdc', metalness: 1, roughness: 0.06 }),
+  metal: () => new THREE.MeshStandardMaterial({ name: 'finish-metal', color: '#7e8186', metalness: 1, roughness: 0.32 }),
+  wheel: () => new THREE.MeshStandardMaterial({ name: 'finish-wheel', color: '#161719', metalness: 0.9, roughness: 0.3 }),
+  rubber: () => new THREE.MeshStandardMaterial({ name: 'finish-rubber', color: '#0b0b0b', metalness: 0, roughness: 0.9 }),
+  glass: () => new THREE.MeshPhysicalMaterial({ name: 'finish-glass', color: '#050608', metalness: 0, roughness: 0.05, transparent: true, opacity: 0.72 }),
+  // Clear covers over the lamps: they must not hide the headlights glowing behind them.
+  lens: () => new THREE.MeshPhysicalMaterial({ name: 'finish-lens', color: '#ffffff', metalness: 0, roughness: 0.03, transparent: true, opacity: 0.12, depthWrite: false }),
+};
 
 const RX = {
   headlights: /(head.?light|headlamp|front.?light|faro)/i,
+  tailLightLens: /tail.?light/i, // red lens: keeps the model's own colour
+  lens: /glass[lr]?(hl|tl)|sidemarker|chmsl/i, // mesh-name patterns for lamp covers
   glass: /(glass|window|vetro)/i,
+  badge: /badge/i,
+  carbon: /carbon/i,
+  chrome: /(mirror|chrome)/i,
+  rubber: /(rubber|tyre)/i,
+  metal: /(metal|alumin)/i,
+  wheelPart: /(tire|tyre|wheel|rim)/i,
   paint: /(paint|body|carpaint|vernice)/i,
+  keepOwnColour: /caliper/i,
 };
 
+// gltf-transform's optimize merges materials into "PaletteMaterialNNN", losing their names. The
+// Sketchfab export names every mesh "<part>_<material>_<n>", so the mesh name stands in for them.
+const isPalette = (materialName) => /^PaletteMaterial/i.test(materialName);
+
+/** "body_a.001_Paint_0" → "Paint", "taillightl_a.001_HDM_06_006_chrome_glossy_0" → "HDM_06_006_chrome_glossy", "Tire002_Rubber_0" → "Rubber". */
+export function materialFromMeshName(name) {
+  const lod = /^.*?_a(?:\.\d+)?(?:__slod(?:\.\d+)?)?_(.+)_\d+$/.exec(name);
+  if (lod) return lod[1];
+  const last = /_([^_]+)_\d+$/.exec(name);
+  return last ? last[1] : '';
+}
+
 /**
- * Index lists of meshes that look like paint, headlights or glass.
+ * Index lists of meshes by finish: paint, headlights, glass, carbon, chrome, metal, wheel, rubber, badge.
  * Headlights match on material name first (a lamp housing is often named "headlight…" too);
- * mesh names are only a fallback when no material matches.
+ * mesh names are only a fallback when no material matches. Meshes that match nothing (interior,
+ * brake calipers) keep the model's own material.
  */
 export function classifyMeshes(entries) {
-  const out = { paint: [], headlights: [], glass: [] };
+  const out = { paint: [], headlights: [], glass: [], lens: [], carbon: [], chrome: [], metal: [], wheel: [], rubber: [], badge: [] };
   const byMaterial = [];
   const byName = [];
   entries.forEach(({ name = '', materialName = '' }, i) => {
-    if (RX.headlights.test(materialName)) byMaterial.push(i);
+    const label = materialName && !isPalette(materialName) ? materialName : materialFromMeshName(name);
+    if (RX.headlights.test(label)) byMaterial.push(i);
     else if (RX.headlights.test(name)) byName.push(i);
-    if (RX.glass.test(`${name} ${materialName}`)) out.glass.push(i);
-    else if (RX.paint.test(materialName)) out.paint.push(i);
+    if (RX.headlights.test(label) || RX.tailLightLens.test(label)) return;
+    if (RX.lens.test(name) && RX.glass.test(`${name} ${label}`)) out.lens.push(i);
+    else if (RX.glass.test(`${name} ${label}`)) out.glass.push(i);
+    else if (RX.badge.test(label)) out.badge.push(i);
+    else if (RX.carbon.test(label)) out.carbon.push(i);
+    else if (RX.chrome.test(label)) out.chrome.push(i);
+    else if (RX.rubber.test(label)) out.rubber.push(i);
+    else if (RX.metal.test(label)) out[RX.wheelPart.test(name) ? 'wheel' : 'metal'].push(i);
+    else if (RX.paint.test(label) && !RX.keepOwnColour.test(name)) out.paint.push(i);
   });
   out.headlights = byMaterial.length ? byMaterial : byName;
   return out;
@@ -113,8 +157,46 @@ function normalise(pivot, front) {
   pivot.updateMatrixWorld(true);
 }
 
-/** Prepares a loaded glTF scene: paint, glowing headlights, hidden badges, orientation and scale. */
-export function prepareGltf(scene) {
+/**
+ * Turns the badge mesh into the two fender shields: drops the pieces near the centre line (the nose
+ * emblem) and projects `texture` flat onto each side, upright and never mirrored. Needs the car
+ * normalised first (nose +x, up +y, sides ±z). The model's own UVs only address a palette texel.
+ */
+function dressBadge(mesh, texture, root) {
+  root.updateMatrixWorld(true);
+  const geo = mesh.geometry.clone();
+  const pos = geo.attributes.position;
+  const world = Array.from({ length: pos.count }, (_, i) => new THREE.Vector3().fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld));
+  const tris = geo.index ? Array.from(geo.index.array) : world.map((_, i) => i);
+  const kept = [];
+  for (let t = 0; t < tris.length; t += 3) {
+    const tri = tris.slice(t, t + 3);
+    if (tri.every((i) => Math.abs(world[i].z) > CAR_CONFIG.badgeSideMin)) kept.push(...tri);
+  }
+
+  const used = [...new Set(kept)];
+  const box = { 1: new THREE.Box3(), [-1]: new THREE.Box3() };
+  used.forEach((i) => box[Math.sign(world[i].z)].expandByPoint(world[i]));
+  const uv = new Float32Array(pos.count * 2);
+  used.forEach((i) => {
+    const p = world[i];
+    const side = Math.sign(p.z);
+    const { min, max } = box[side];
+    const along = (p.x - min.x) / (max.x - min.x || 1); // 0 = rear edge, 1 = front edge
+    // Seen from outside, the front is on the right on the +z side and on the left on the −z side.
+    uv[i * 2] = side > 0 ? along : 1 - along;
+    uv[i * 2 + 1] = (p.y - min.y) / (max.y - min.y || 1);
+  });
+  geo.setIndex(kept);
+  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  mesh.geometry = geo;
+  // Enamel shield under lacquer.
+  mesh.material = new THREE.MeshPhysicalMaterial({ name: 'finish-badge', map: texture, metalness: 0, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.03 });
+  mesh.castShadow = false;
+}
+
+/** Prepares a loaded glTF scene: finishes, glowing headlights, fender shields, orientation and scale. */
+export function prepareGltf(scene, { badgeTexture = null } = {}) {
   const meshes = [];
   scene.traverse((o) => {
     if (!o.isMesh) return;
@@ -127,12 +209,22 @@ export function prepareGltf(scene) {
 
   const paint = new THREE.MeshPhysicalMaterial(PAINT);
   groups.paint.forEach((i) => { meshes[i].material = paint; });
+  for (const [finish, make] of Object.entries(FINISHES)) {
+    if (!groups[finish].length) continue;
+    const material = make();
+    groups[finish].forEach((i) => { meshes[i].material = material; });
+  }
+  [...groups.glass, ...groups.lens].forEach((i) => { meshes[i].castShadow = false; });
+  const badges = groups.badge.map((i) => meshes[i]);
 
   let headlights = groups.headlights.map((i) => {
     const m = meshes[i];
     const mat = m.material.clone();
-    mat.userData.lens = mat.transparent && mat.opacity < 0.5;
-    if (mat.userData.lens) { mat.color = new THREE.Color('#000000'); mat.opacity = 0; }
+    // A lens is see-through either by its opacity or by its texture's alpha (gltf-transform's
+    // palette keeps alpha in the map). Either way the lit lamp must read as an opaque glow, so the
+    // map goes and opacity follows the intensity instead (see setHeadlights).
+    mat.userData.lens = mat.transparent && (mat.opacity < 0.5 || Boolean(mat.map));
+    if (mat.userData.lens) { mat.map = null; mat.color = new THREE.Color('#000000'); mat.opacity = 0; }
     mat.emissive = new THREE.Color('#ffffff');
     mat.emissiveIntensity = 0;
     m.material = mat;
@@ -144,6 +236,8 @@ export function prepareGltf(scene) {
   const root = new THREE.Group();
   root.add(pivot);
   normalise(pivot, headlights);
+  // Without the shield texture an empty recess reads better than a blank shield.
+  badges.forEach((m) => { if (badgeTexture) dressBadge(m, badgeTexture, root); else m.visible = false; });
   if (!headlights.length) {
     headlights = fallbackHeadlights();
     root.add(...headlights);
@@ -167,7 +261,12 @@ function finish({ root, paint, headlights }, isPlaceholder) {
  * Loads the car. A missing file (404, or the dev server's HTML fallback) yields the placeholder;
  * any other failure rejects.
  */
-export async function loadCar(url, { onProgress = () => {}, dracoPath = '/draco/', fetcher = (u) => fetch(u, { method: 'HEAD' }) } = {}) {
+export async function loadCar(url, {
+  onProgress = () => {},
+  dracoPath = '/draco/',
+  fetcher = (u) => fetch(u, { method: 'HEAD' }),
+  badge = () => import('./scudetto.js').then((m) => m.createScudettoTexture()),
+} = {}) {
   const head = await fetcher(url);
   const type = head.headers?.get('content-type') ?? '';
   if (head.status === 404 || type.includes('text/html')) {
@@ -181,7 +280,10 @@ export async function loadCar(url, { onProgress = () => {}, dracoPath = '/draco/
     import('three/examples/jsm/loaders/DRACOLoader.js'),
   ]);
   const loader = new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath(dracoPath));
-  const gltf = await loader.loadAsync(url, (e) => { if (e.total) onProgress(Math.min(0.99, e.loaded / e.total)); });
+  const [gltf, badgeTexture] = await Promise.all([
+    loader.loadAsync(url, (e) => { if (e.total) onProgress(Math.min(0.99, e.loaded / e.total)); }),
+    Promise.resolve().then(badge).catch(() => null), // a missing shield only leaves the recess empty
+  ]);
   onProgress(1);
-  return prepareGltf(gltf.scene);
+  return prepareGltf(gltf.scene, { badgeTexture });
 }

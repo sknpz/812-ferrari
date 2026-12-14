@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
@@ -8,6 +7,38 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 
 export const CAMERA_START = new THREE.Vector3(4.8, 1.1, 6.2);
 export const CAMERA_TARGET = new THREE.Vector3(0, 0.5, 0);
+
+/** Environment strength once the studio is lit (the intro ramps it from 0). */
+export const ENV_INTENSITY = 0.9;
+
+/**
+ * A black photo studio with softboxes, used only as the reflection environment. The light panels
+ * are what the clear coat mirrors: one big overhead box above the key light, a long strip along each
+ * flank (the horizontal highlight lines of studio car shots) and two narrow rim strips. Black walls
+ * keep the "noir" look: almost no fill, only reflections.
+ */
+export function createStudioScene() {
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color('#000000');
+  const panel = (w, h, strength, [x, y, z], [rx, ry, rz]) => {
+    const m = new THREE.Mesh(
+      new THREE.PlaneGeometry(w, h),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 1, 1).multiplyScalar(strength), side: THREE.DoubleSide }),
+    );
+    m.position.set(x, y, z);
+    m.rotation.set(rx, ry, rz);
+    m.name = 'softbox';
+    scene.add(m);
+    return m;
+  };
+  panel(5, 2.4, 3, [0, 5.5, 0], [Math.PI / 2, 0, 0]); // overhead
+  panel(8, 0.35, 6, [0, 2.2, 4.5], [0, 0, 0]); // flank strip, camera side
+  panel(8, 0.35, 4, [0, 2.2, -4.5], [0, 0, 0]); // flank strip, far side
+  panel(8, 0.2, 2.5, [0, 0.9, 5], [0, 0, 0]); // low strip: a second line lower on the doors
+  panel(0.4, 3, 3, [-5.5, 1.8, 2.5], [0, Math.PI / 2, 0]); // rear rim
+  panel(0.4, 3, 2, [5.5, 1.8, -2.5], [0, Math.PI / 2, 0]); // front rim
+  return scene;
+}
 
 export function computeViewport(w, h, maxDpr = 2, devicePixelRatio = globalThis.devicePixelRatio || 1) {
   const width = Math.max(1, Math.floor(w));
@@ -97,7 +128,8 @@ function radialAlphaTexture() {
 
 export function createStage(canvas, { preserveDrawingBuffer = false } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer });
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  // Khronos PBR Neutral keeps saturated reds red; ACES shifts them toward orange and flattens them.
+  renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -106,8 +138,8 @@ export function createStage(canvas, { preserveDrawingBuffer = false } = {}) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#070707');
   const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = 0.15;
+  scene.environment = pmrem.fromScene(createStudioScene(), 0.02).texture;
+  scene.environmentIntensity = ENV_INTENSITY;
 
   const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 100);
   camera.position.copy(CAMERA_START);
@@ -131,7 +163,8 @@ export function createStage(canvas, { preserveDrawingBuffer = false } = {}) {
 
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.6, 0.4, 0.85);
+  // Restrained: only the headlights should bloom, without washing over the nose.
+  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.32, 0.3, 0.92);
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
   const finish = new ShaderPass(VignetteGrainShader);
