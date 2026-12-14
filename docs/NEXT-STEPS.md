@@ -4,16 +4,20 @@
 
 A Fase 1 só termina quando a abertura for considerada **impecável** (critério do design). Pendências:
 
-### Avaliação do autor (aberta)
+### Avaliação do autor
 
-- [ ] **Som:** o V12 sintetizado convence? Se não, buscar uma gravação real com licença CC0, CC-BY ou CC-BY-NC (Freesound exige login para baixar) e colocá-la em `public/audio/ignition.mp3` e `public/audio/idle.mp3`. O motor de áudio usa as gravações automaticamente quando existem.
-- [ ] **Pintura:** o vermelho parece "plástico". Ideias:
-  - um HDRI de estúdio de verdade no lugar do `RoomEnvironment`;
-  - réguas de luz (*softboxes*) refletidas no verniz;
-  - ajustar `metalness`/`roughness` e o `clearcoat`.
-- [ ] **Escudo na lateral:** ainda aparece um escudo escuro no para-lama. Decidir se fica ou sai. Se sair, descobrir o nome da malha e acrescentá-lo a `CAR_CONFIG.hideMeshes`.
-- [ ] **Ritmo da intro:** 6,5 s está bom, longo ou curto? Os tempos estão em `src/scene/intro.js`, nos labels `dark`, `ignition`, `lights`, `reveal` e `settled`.
-- [ ] **Faróis:** conferir se a intensidade e o "flicker" da ignição estão no ponto.
+Primeira rodada (2026-12-14), já aplicada (detalhes em [DECISIONS.md](DECISIONS.md#avaliação-da-abertura-2026-12-14-e-ajustes)):
+
+- [x] **Som:** o sintetizado soava eletrônico. Trocado pela gravação real de uma 812 (CC BY 3.0).
+- [x] **Pintura:** estava "gameficada". Materiais por peça, estúdio com softboxes, tone mapping neutro e bloom contido.
+- [x] **Escudo na lateral:** fica, com o logo oficial.
+- [x] **Ritmo da intro:** 6,5 s aprovado.
+
+Segunda rodada (aberta):
+
+- [ ] **Ouvir o som novo** com som ligado. Se a partida soar estranha (ruído de rua, vozes), os cortes estão em `DECISIONS.md` e dá para trocar de trecho. A mesma gravação tem acelerações (~86–90 s e ~130–133 s), úteis para o som reativo à rolagem da Fase 4.
+- [ ] **Faróis:** conferir se a intensidade e o "flicker" da ignição estão no ponto (o bloom ficou mais contido).
+- [ ] **O "812" ao fundo** quase não aparece atrás do carro. Decidir se ganha mais contraste.
 
 ### Revisão independente
 
