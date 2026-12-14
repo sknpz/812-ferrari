@@ -21,6 +21,22 @@ Site imersivo de apresentação da **Ferrari 812 Superfast**, feito como peça d
 | 3 | Capítulo 3 (V12 em partículas) e capítulo 6 (Fim/créditos) | ⏳ |
 | 4 | Capítulo 4 (Aerodinâmica, shader), som reativo à rolagem, cursor customizado | ⏳ |
 
+## ⏸ Decisões pendentes (retomar aqui)
+
+O trabalho está pausado à espera da avaliação da abertura. Para avaliar, rode `npm run build && npm run preview`, abra no Chrome, entre **com som** e role a página. Depois responda:
+
+1. **Som:** o ronco do V12 sintetizado convence ou soa "eletrônico"? Se não convencer, a saída é buscar uma gravação real com licença livre.
+2. **Pintura:** o vermelho está "plástico". Trabalhar os reflexos (HDRI de estúdio, softboxes, verniz)?
+3. **Escudo na lateral:** o escudo escuro no para-lama fica ou sai?
+4. **Ritmo da intro:** os ~6,5 s estão bons, longos ou curtos?
+
+Depois dessas respostas:
+- aplicar os ajustes;
+- rodar a revisão de código independente do branch;
+- fechar a Fase 1 e planejar a Fase 2.
+
+Detalhes em [docs/NEXT-STEPS.md](docs/NEXT-STEPS.md).
+
 ## A experiência (Fase 1)
 
 1. **Tela de entrada:** um "812" gigante e um contador `000 → 100` que mede o carregamento real (modelo 3D e compilação dos shaders). Os botões *Enter with sound* e *Enter without sound* só liberam ao fim. A saída é uma cortina em `clip-path`.
