@@ -7,8 +7,11 @@ import { createStore } from './core/store.js';
 import { createProgress } from './core/progress.js';
 import { ASSETS, creditsText } from './core/credits.js';
 import { mountGate } from './ui/gate.js';
+import { mountMute } from './ui/mute.js';
+import { createAudioEngine } from './audio/engine.js';
 
 const MODEL_URL = '/models/812.glb';
+const SAMPLES = { ignition: '/audio/ignition.mp3', idle: '/audio/idle.mp3' };
 
 function hasWebGL() {
   try {
@@ -41,6 +44,20 @@ async function fetchWithProgress(url, onProgress) {
 
 const store = createStore();
 const progress = createProgress({ car: 3 });
+
+const audio = createAudioEngine({ samples: SAMPLES });
+audio.setMuted(store.isMuted());
+mountMute(document.getElementById('mute'), { store, audio });
+
+// Runs inside the gate's click handler, so the AudioContext is created in a user gesture.
+store.subscribe(({ phase }) => {
+  if (phase !== 'intro' || store.isMuted() || audio.isUnlocked()) return;
+  audio.unlock().then(() => {
+    audio.setMuted(false);
+    audio.play('ignition'); // Task 8 moves this into the intro timeline
+    setTimeout(() => audio.play('idle', { loop: true }), 1600);
+  });
+});
 
 document.querySelector('#disclaimer .credits').textContent = creditsText(ASSETS);
 
