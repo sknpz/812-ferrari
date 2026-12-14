@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>812 Superfast — Portfolio Study</title>
+</head>
+<body>
+  <canvas id="stage"></canvas>
+
+  <div id="bg-812" aria-hidden="true">812</div>
+
+  <main id="overlay">
+    <section class="chapter" id="ch1">
+      <div class="ch1-copy">
+        <h1 class="ch1-title"><span>812</span> Superfast</h1>
+        <p class="ch1-line">800 cv. Twelve cylinders. Nothing in between.</p>
+      </div>
+    </section>
+  </main>
+
+  <div id="chapter-indicator"></div>
+  <button id="mute" type="button"></button>
+
+  <div id="gate">
+    <div class="gate-mark">812</div>
+    <div class="gate-bar"><div class="gate-bar-fill"></div></div>
+    <div id="gate-progress">000</div>
+    <div class="gate-actions">
+      <button id="gate-sound" type="button" disabled>Enter with sound</button>
+      <button id="gate-silent" type="button" disabled>Enter without sound</button>
+    </div>
+    <div id="gate-error" hidden></div>
+  </div>
+
+  <footer id="disclaimer">
+    <p class="notice">Portfolio project. Not affiliated with or endorsed by Ferrari S.p.A.</p>
+    <p class="credits"></p>
+  </footer>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,70 @@
+:root {
+  --bg: #070707;
+  --text: #ededed;
+  --dim: #1a1a1a;
+  --accent: #d40000;
+  --display: 'Anton', Impact, sans-serif;
+  --body: 'Inter', system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body { background: var(--bg); color: var(--text); font-family: var(--body); }
+body { min-height: 400vh; overflow-x: hidden; -webkit-font-smoothing: antialiased; }
+body.locked { overflow: hidden; }
+
+#stage { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; z-index: 1; }
+
+#bg-812 {
+  position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  font-family: var(--display); font-size: 60vw; line-height: 1; letter-spacing: -0.04em;
+  color: var(--dim); z-index: 0; opacity: 0; pointer-events: none; user-select: none;
+}
+
+#overlay { position: relative; z-index: 2; pointer-events: none; }
+.chapter { height: 100vh; position: relative; }
+.ch1-copy { position: absolute; left: 6vw; bottom: 12vh; }
+.ch1-title {
+  font-family: var(--display); font-weight: 400; text-transform: uppercase;
+  font-size: clamp(48px, 7vw, 140px); line-height: 0.9; letter-spacing: 0.01em; opacity: 0;
+}
+.ch1-title span { color: var(--accent); }
+.ch1-line {
+  margin-top: 1.2rem; font-size: 0.85rem; letter-spacing: 0.32em; text-transform: uppercase;
+  color: #9a9a9a; opacity: 0;
+}
+
+#chapter-indicator {
+  position: fixed; right: 3vw; top: 50%; transform: translateY(-50%); z-index: 3;
+  font-family: var(--body); font-size: 11px; letter-spacing: 0.3em; color: #8a8a8a;
+}
+
+#mute {
+  position: fixed; right: 3vw; bottom: 4vh; z-index: 3; background: none; border: 0;
+  color: #8a8a8a; font: 500 11px/1 var(--body); letter-spacing: 0.3em; text-transform: uppercase; cursor: pointer;
+}
+#mute:hover { color: var(--text); }
+
+#gate {
+  position: fixed; inset: 0; z-index: 10; background: var(--bg);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2.2rem;
+  clip-path: inset(0 0 0 0);
+}
+.gate-mark { font-family: var(--display); font-size: clamp(120px, 22vw, 360px); line-height: 0.85; color: var(--dim); }
+.gate-bar { width: min(420px, 60vw); height: 1px; background: #222; overflow: hidden; }
+.gate-bar-fill { height: 100%; width: 100%; background: var(--accent); transform-origin: left; transform: scaleX(0); }
+#gate-progress { font-family: var(--body); font-variant-numeric: tabular-nums; font-size: 12px; letter-spacing: 0.4em; color: #8a8a8a; }
+.gate-actions { display: flex; gap: 2.5rem; }
+.gate-actions button {
+  background: none; border: 0; color: var(--text); cursor: pointer;
+  font: 500 12px/1 var(--body); letter-spacing: 0.32em; text-transform: uppercase; padding: 0.8rem 0;
+  border-bottom: 1px solid #333; transition: border-color .4s, color .4s, opacity .4s;
+}
+.gate-actions button:hover:not(:disabled) { border-color: var(--accent); }
+.gate-actions button:disabled { opacity: 0.25; cursor: default; }
+#gate-error { font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent); cursor: pointer; }
+
+#disclaimer {
+  position: relative; z-index: 2; padding: 4rem 6vw 3rem; font-size: 11px; letter-spacing: 0.08em; color: #6a6a6a;
+}
+#disclaimer .credits { margin-top: 0.6rem; white-space: pre-line; }
