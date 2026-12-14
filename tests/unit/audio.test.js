@@ -50,6 +50,41 @@ describe('audio engine', () => {
     expect(oscillators(ctxs[0])).toHaveLength(0);
   });
 
+  it('idle recording starts exactly where the ignition recording ends, then loops', async () => {
+    const fetcher = async (url) => ({
+      ok: true,
+      arrayBuffer: async () => Object.assign(new ArrayBuffer(8), { duration: url.includes('ignition') ? 4 : 6 }),
+    });
+    const { audio, ctxs } = setup({ samples: { ignition: '/audio/ignition.flac', idle: '/audio/idle.flac' }, fetcher });
+    await audio.unlock();
+    const ctx = ctxs[0];
+    ctx.currentTime = 10;
+    audio.play('ignition');
+    ctx.currentTime = 13.97; // the intro asks for idle a little early (main-thread timing)
+    audio.play('idle', { loop: true });
+    const [ign, idle] = ctx.nodes.filter((n) => n.kind === 'buffersource');
+    expect(ign.startAt).toBe(10);
+    expect(idle.startAt).toBe(14);
+    expect(idle.loop).toBe(true);
+    expect(ign.stopped).toBe(false);
+  });
+
+  it('idle asked late, after the ignition ended, starts right away', async () => {
+    const fetcher = async (url) => ({
+      ok: true,
+      arrayBuffer: async () => Object.assign(new ArrayBuffer(8), { duration: url.includes('ignition') ? 4 : 6 }),
+    });
+    const { audio, ctxs } = setup({ samples: { ignition: '/audio/ignition.flac', idle: '/audio/idle.flac' }, fetcher });
+    await audio.unlock();
+    const ctx = ctxs[0];
+    ctx.currentTime = 10;
+    audio.play('ignition');
+    ctx.currentTime = 15;
+    audio.play('idle', { loop: true });
+    const idle = ctx.nodes.filter((n) => n.kind === 'buffersource')[1];
+    expect(idle.startAt).toBe(15);
+  });
+
   it('setMuted(true) ramps master gain to 0 over 0.3s', async () => {
     const { audio } = setup();
     await audio.unlock();

@@ -17,7 +17,8 @@ import { createSmoothScroll, bindScrollLock } from './scroll/smooth.js';
 import { mountChapterIndicator } from './ui/chapter-indicator.js';
 
 const MODEL_URL = '/models/812.glb';
-const SAMPLES = { ignition: '/audio/ignition.mp3', idle: '/audio/idle.mp3' };
+// FLAC, not MP3: MP3 pads the start with silence, which would break the gapless ignition → idle handoff and the idle loop.
+const SAMPLES = { ignition: '/audio/ignition.flac', idle: '/audio/idle.flac' };
 
 const store = createStore();
 const webgl = hasWebGL();

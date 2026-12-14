@@ -18,7 +18,7 @@ export function createFakeAudioContext() {
       kind, started: false, stopped: false, connections: [],
       connect(d) { this.connections.push(d); return d; },
       disconnect() { this.connections = []; },
-      start() { this.started = true; },
+      start(when = 0) { this.started = true; this.startAt = when; },
       stop() { this.stopped = true; },
       ...Object.fromEntries(Object.entries(params).map(([k, v]) => [k, param(v)])),
     };
@@ -35,7 +35,7 @@ export function createFakeAudioContext() {
     createWaveShaper: () => Object.assign(node('waveshaper'), { curve: null }),
     createBufferSource: () => Object.assign(node('buffersource', { playbackRate: 1 }), { buffer: null, loop: false }),
     createBuffer: (ch, len, rate) => ({ length: len, sampleRate: rate, getChannelData: () => new Float32Array(len) }),
-    decodeAudioData: async (buf) => ({ decoded: buf }),
+    decodeAudioData: async (buf) => ({ decoded: buf, duration: buf.duration ?? 1 }),
     sampleRate: 44100,
   };
   return ctx;
