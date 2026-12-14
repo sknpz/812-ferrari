@@ -146,3 +146,26 @@ Medido no Brave headless com a GPU (RTX 5060), sem vsync, depois da intro:
 | 2560 × 1440 | 3840 × 2160 | ~235 |
 
 GPU integrada não foi medida com as mudanças (antes rodava a ~48 fps a 1080p, sem supersampling).
+
+## Som escolhido (2026-12-14, terceira avaliação)
+
+Reflexos e escudo foram aprovados. Para o som, o autor ouviu os candidatos da pesquisa e escolheu o nº 1: **Ferrari 812 Superfast 2018, take t7 "Onbrd Start Idle Steady Blips Off, Engine Mix"**, da Pole Position Production (Sonniss GDC 2020). O WAV original (96 kHz/24-bit) veio do archive.org e o MD5 confere com o publicado ali.
+
+- **Pedido do autor:** tocar de 0 a 5 s e depois fazer loop de 5 → 3 s, porque "entre 3 e 5 o motor fica estabilizado". Mais adiante vêm as aceleradas, que não servem.
+- **O que a análise do original mostrou** (volume e frequência a cada 0,1 s):
+
+  | Trecho | O que é |
+  |---|---|
+  | 0–2,2 s | quase silêncio |
+  | 2,2–2,9 s | motor de arranque |
+  | 3,0–4,1 s | ronco da pegada, o trecho mais alto (−22 dB) |
+  | 4,1–4,6 s | giro assentando |
+  | 4,6 s em diante | marcha lenta estável (−30 dB, ~84 Hz) |
+
+  O loop literal de 5 → 3 s repetiria o ronco da pegada a cada 2 s (o carro "ligaria" de novo a cada volta). Por isso foi seguida a intenção: loop só da parte estável.
+- **Corte aplicado:**
+  - `ignition.ogg`: 1,4–5,0 s. Começa em 1,4 s, e não em 0, para cortar o silêncio: o arranque cai junto com a abertura da luz da intro.
+  - `idle.ogg`: 5,0–7,5 s em loop. Os últimos 0,35 s fazem crossfade com 4,65–5,0 s, então o fim do loop chega exatamente ao primeiro sample do começo. Uma compensação lenta de volume (0,82–1,06×, valendo 1 nas pontas) tira a subida de ~2 dB que a marcha lenta tem nesse trecho.
+  - O mesmo ganho nos dois arquivos (+11,1 dB, pico em −1 dBFS).
+- **Formato Ogg Opus 192 kbps:** a licença proíbe redistribuir os arquivos como efeitos sonoros, então vão só trechos recortados e comprimidos. O Opus registra o próprio preenchimento: os arquivos decodificam com 3,600 s e 2,500 s exatos. Nas emendas, o salto entre samples (0,004–0,007) fica abaixo da variação normal dentro do próprio áudio (99% dos passos ficam até 0,012), então não deve gerar clique.
+- **Emenda feita pelo motor de áudio:** ao tocar a partida, `engine.js` já agenda a marcha lenta no fim exato dela, pelo relógio do áudio. O pedido de `idle` da intro, que chega pela thread principal, vira no-op. Antes, uma partida mais curta que o intervalo da intro deixaria um buraco de silêncio.

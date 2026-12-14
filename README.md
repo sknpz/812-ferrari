@@ -27,13 +27,13 @@ Avaliações da abertura em 2026-12-14 (detalhes em [DECISIONS.md](docs/DECISION
 
 | Ponto | Situação |
 |---|---|
-| Som | **Desligado por enquanto.** O sintetizado e a 1ª gravação real foram reprovados de ouvido. Busca por uma gravação profissional em andamento; para religar, `FEATURES.sound` em `src/core/features.js` |
-| Pintura | Materiais por peça, estúdio com softboxes, luz-chave de área (sem pontos estourados ao rolar), MSAA e supersampling |
-| Escudo no para-lama | Escudo oficial nos dois lados, com borda no contorno da peça |
+| Som | Gravação profissional da 812 (Pole Position Production, Sonniss GDC 2020), escolhida de ouvido: partida, depois marcha lenta em loop. **Falta ouvir no site** |
+| Pintura | Aprovada: materiais por peça, estúdio com softboxes, luz-chave de área (sem pontos estourados ao rolar), MSAA e supersampling |
+| Escudo no para-lama | Aprovado: escudo oficial nos dois lados, com borda no contorno da peça |
 | Ritmo da intro (~6,5 s) | Aprovado |
 
 Falta:
-1. Escolher o som (lista de candidatos em [NEXT-STEPS.md](docs/NEXT-STEPS.md)).
+1. Ouvir o som no site (entrar com som).
 2. Fazer a revisão de código independente do branch.
 3. Fechar a Fase 1 e planejar a Fase 2.
 
@@ -51,7 +51,7 @@ Falta:
    - o "812" sobe em paralaxe;
    - os textos saem com um corte de baixo para cima;
    - o indicador `01 / 06` avança.
-4. **Som (desligado por enquanto):** o sistema está pronto. Tem botão *Sound on/off* que lembra a escolha, partida encadeada na marcha lenta em loop sem corte pelo relógio do áudio e o V12 sintetizado como reserva. Falta uma gravação que passe no teste de ouvido.
+4. **Som:** gravação profissional de uma 812 Superfast. A partida toca uma vez e o próprio motor de áudio emenda, sample a sample, a marcha lenta em loop. O botão *Sound on/off* lembra a escolha entre visitas. O V12 sintetizado fica de reserva, caso as gravações não carreguem.
 
 ## Rodando
 
@@ -81,8 +81,8 @@ Para trocar o modelo 3D: `sh scripts/optimize-model.sh caminho/para/scene.gltf` 
   - pós-processamento: bloom, vinheta e granulado.
 - **GSAP + ScrollTrigger** para a timeline da intro e as animações ligadas à rolagem.
 - **Lenis** para a rolagem suave.
-- **Web Audio API:** as gravações (FLAC, para o loop não ter lacuna) são encadeadas no relógio do áudio. O V12 sintetizado fica como reserva: f = rpm/60 × 6, com dentes de serra em f/2, f e 2f, distorção suave, passa-baixa que acompanha a rotação e um ruído de admissão.
-- **Vitest + jsdom** (75 testes de unidade) e **Playwright** (6 testes no navegador).
+- **Web Audio API:** as gravações (Ogg Opus, que guarda o próprio preenchimento e por isso permite loop sem lacuna) são encadeadas no relógio do áudio. O V12 sintetizado fica como reserva: f = rpm/60 × 6, com dentes de serra em f/2, f e 2f, distorção suave, passa-baixa que acompanha a rotação e um ruído de admissão.
+- **Vitest + jsdom** (76 testes de unidade) e **Playwright** (6 testes no navegador).
 
 ### Estrutura
 
@@ -123,6 +123,7 @@ docs/
 ## Créditos
 
 - Modelo 3D: ["2017 Cavallo 812 Superfast"](https://sketchfab.com/3d-models/2017-cavallo-812-superfast-78af4b539c7e46e5b19fe7e5a7c33902) por [DisneyCars](https://sketchfab.com/supercarmodels), licença [CC-BY-4.0](http://creativecommons.org/licenses/by/4.0/). Foi otimizado com Draco, e alguns emblemas foram ocultados. Licença original em [`public/models/812-LICENSE.txt`](public/models/812-LICENSE.txt).
+- Som: "Ferrari 812 Superfast 2018", take t7 (partida e marcha lenta), da [Pole Position Production](https://sonniss.com/product/ferrari-812-superfast-2018/), distribuído grátis no Sonniss GDC 2020 Game Audio Bundle sob a [licença do GDC Bundle](https://sonniss.com/gdc-bundle-license/). A licença dispensa crédito, mas ele fica aqui. Vão no site só dois trechos recortados e comprimidos (Ogg Opus), nunca o arquivo original.
 - Escudo do para-lama: o Cavallino Rampante e o escudo são marcas da Ferrari S.p.A. Não têm licença livre e aparecem no carro só para retratá-lo fielmente. O desenho do cavalo vem do arquivo `Prancing horse.svg` da Wikipédia em inglês, onde é usado como *fair use*.
 - Fontes: [Anton](https://fonts.google.com/specimen/Anton) (Vernon Adams) e [Inter](https://rsms.me/inter/) (Rasmus Andersson), ambas OFL-1.1.
 - Referências de linguagem visual, do Awwwards: Forge Automotive (introdução guiada pela rolagem, paleta preto e vermelho), Yogi Suria (*One Thread*: narrativa 3D em capítulos com som) e Monument (tipografia e transições).

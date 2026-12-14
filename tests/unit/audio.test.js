@@ -69,20 +69,33 @@ describe('audio engine', () => {
     expect(ign.stopped).toBe(false);
   });
 
-  it('idle asked late, after the ignition ended, starts right away', async () => {
+  it('idle is chained by the engine itself: asking late (after the ignition ended) leaves no gap', async () => {
     const fetcher = async (url) => ({
       ok: true,
-      arrayBuffer: async () => Object.assign(new ArrayBuffer(8), { duration: url.includes('ignition') ? 4 : 6 }),
+      arrayBuffer: async () => Object.assign(new ArrayBuffer(8), { duration: url.includes('ignition') ? 3.6 : 2.5 }),
     });
-    const { audio, ctxs } = setup({ samples: { ignition: '/audio/ignition.flac', idle: '/audio/idle.flac' }, fetcher });
+    const { audio, ctxs } = setup({ samples: { ignition: '/audio/ignition.ogg', idle: '/audio/idle.ogg' }, fetcher });
     await audio.unlock();
     const ctx = ctxs[0];
     ctx.currentTime = 10;
     audio.play('ignition');
-    ctx.currentTime = 15;
+    ctx.currentTime = 14; // the intro asks at 4.0 s, the recording ended at 3.6 s
     audio.play('idle', { loop: true });
-    const idle = ctx.nodes.filter((n) => n.kind === 'buffersource')[1];
-    expect(idle.startAt).toBe(15);
+    const sources = ctx.nodes.filter((n) => n.kind === 'buffersource');
+    expect(sources).toHaveLength(2); // the late request does not start a second idle
+    expect(sources[1].startAt).toBeCloseTo(13.6);
+    expect(sources[1].loop).toBe(true);
+  });
+
+  it('idle without an ignition (entered silent, sound switched on later) starts right away', async () => {
+    const fetcher = async () => ({ ok: true, arrayBuffer: async () => Object.assign(new ArrayBuffer(8), { duration: 2.5 }) });
+    const { audio, ctxs } = setup({ samples: { ignition: '/audio/ignition.ogg', idle: '/audio/idle.ogg' }, fetcher });
+    await audio.unlock();
+    ctxs[0].currentTime = 20;
+    audio.play('idle', { loop: true });
+    const [idle] = ctxs[0].nodes.filter((n) => n.kind === 'buffersource');
+    expect(idle.startAt).toBe(20);
+    expect(idle.loop).toBe(true);
   });
 
   it('setMuted(true) ramps master gain to 0 over 0.3s', async () => {

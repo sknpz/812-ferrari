@@ -15,8 +15,8 @@ describe('credits', () => {
     expect(errs[1]).toMatch(/snd/);
   });
 
-  it('validateAssets accepts CC0-1.0, CC-BY-3.0, CC-BY-4.0, CC-BY-NC-4.0', () => {
-    expect(validateAssets(['CC0-1.0', 'CC-BY-3.0', 'CC-BY-4.0', 'CC-BY-NC-4.0'].map((license, i) => ({ ...base, id: `a${i}`, license })))).toEqual([]);
+  it('validateAssets accepts CC0-1.0, CC-BY-3.0, CC-BY-4.0, CC-BY-NC-4.0 and the Sonniss GDC license', () => {
+    expect(validateAssets(['CC0-1.0', 'CC-BY-3.0', 'CC-BY-4.0', 'CC-BY-NC-4.0', 'Sonniss-GDC-2.0'].map((license, i) => ({ ...base, id: `a${i}`, license })))).toEqual([]);
   });
 
   it('every shipped file under public/ is in the manifest, and every manifest file exists', () => {

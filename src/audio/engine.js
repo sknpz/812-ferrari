@@ -49,22 +49,28 @@ export function createAudioEngine({
     }
   }
 
-  // Audio-clock time at which the ignition recording ends. The idle recording continues
-  // the same take, so it is scheduled there sample-accurately instead of on the intro's
-  // (main-thread) timing, which would leave a gap or an overlap.
-  let ignitionEnd = 0;
-
-  function playBuffer(name, loop) {
+  // The idle recording continues the ignition's take sample for sample, so the engine chains it
+  // itself on the audio clock, at the exact end of the ignition. Waiting for the intro's request
+  // (main-thread timing) would leave a gap or an overlap; once chained, that request is a no-op.
+  function startSource(name, loop, at) {
     sources[name]?.stop();
     const src = ctx.createBufferSource();
     src.buffer = buffers[name];
     src.loop = loop;
     src.connect(master);
-    const at = name === 'idle' ? Math.max(ctx.currentTime, ignitionEnd) : ctx.currentTime;
     src.start(at);
-    if (name === 'ignition') ignitionEnd = at + buffers.ignition.duration;
     sources[name] = src;
+    return src;
+  }
+
+  function playBuffer(name, loop) {
+    if (name === 'idle' && sources.idle) return; // already chained after the ignition, or running
+    const src = startSource(name, loop, ctx.currentTime);
+    if (name === 'ignition' && buffers.idle) {
+      startSource('idle', true, ctx.currentTime + buffers.ignition.duration);
+    }
     if (name === 'idle') synth?.stop();
+    return src;
   }
 
   const onVisibility = () => {

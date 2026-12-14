@@ -21,7 +21,8 @@ Segunda rodada (2026-12-14), aplicada:
 
 Aberto:
 
-- [ ] **Som:** escolher de ouvido uma gravação da lista de candidatos (pesquisa em andamento), recortar partida e marcha lenta e religar `FEATURES.sound`.
+- [x] **Som:** escolhida a 812 da Pole Position (candidato nº 1). Recortada em partida + marcha lenta em loop, som religado.
+- [ ] **Ouvir o som no site** e ajustar o corte se preciso (`cut` documentado em `DECISIONS.md`).
 - [ ] **Faróis:** conferir intensidade e "flicker" da ignição.
 - [ ] **O "812" ao fundo** quase não aparece atrás do carro. Decidir se ganha mais contraste.
 - [ ] Medir numa GPU integrada com o supersampling. Se cair muito, baixar `MIN_RENDER_SCALE` só quando a GPU for fraca.
