@@ -1,0 +1,22 @@
+const ALLOWED = ['CC0-1.0', 'CC-BY-4.0', 'CC-BY-NC-4.0'];
+const FONT_ONLY = ['OFL-1.1'];
+
+/** Every third-party asset shipped with the site. Licenses are checked by validateAssets. */
+export const ASSETS = [
+  { id: 'font-anton', label: 'Anton typeface', path: '@fontsource/anton', author: 'Vernon Adams', sourceUrl: 'https://fonts.google.com/specimen/Anton', license: 'OFL-1.1', optional: false },
+  { id: 'font-inter', label: 'Inter typeface', path: '@fontsource/inter', author: 'Rasmus Andersson', sourceUrl: 'https://rsms.me/inter/', license: 'OFL-1.1', optional: false },
+];
+
+export function validateAssets(list) {
+  const errors = [];
+  for (const a of list) {
+    const allowed = a.id.startsWith('font-') ? [...ALLOWED, ...FONT_ONLY] : ALLOWED;
+    if (!allowed.includes(a.license)) errors.push(`${a.id}: license "${a.license}" not allowed`);
+    if (!a.author) errors.push(`${a.id}: missing author`);
+  }
+  return errors;
+}
+
+export function creditsText(list) {
+  return list.map((a) => `${a.label ?? a.id} — ${a.author} (${a.license})`).join('\n');
+}
