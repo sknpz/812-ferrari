@@ -25,7 +25,8 @@ const isTest = new URLSearchParams(location.search).has('test');
 const stage = webgl ? createStage(document.getElementById('stage'), { preserveDrawingBuffer: isTest }) : null;
 stage?.start();
 if (isTest) window.__stage = stage;
-const progress = createProgress({ car: 3 });
+const progress = createProgress({ car: 3, warmup: 1 });
+if (!webgl) progress.update('warmup', 1);
 
 const audio = createAudioEngine({ samples: SAMPLES });
 audio.setMuted(store.isMuted());
@@ -59,9 +60,11 @@ const overlay = {
 
 if (stage) {
   const carReady = loadCar(MODEL_URL, { onProgress: (f) => progress.update('car', f) })
-    .then((car) => {
+    .then(async (car) => {
       stage.add(car.root);
       if (isTest) window.__car = car;
+      await stage.warmUp();
+      progress.update('warmup', 1);
       return car;
     });
   carReady.catch((err) => progress.fail('car', err));

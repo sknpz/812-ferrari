@@ -101,6 +101,7 @@ export function createStage(canvas, { preserveDrawingBuffer = false } = {}) {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate = false; // car and key light are static: re-render shadows only on demand
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#070707');
@@ -156,7 +157,10 @@ export function createStage(canvas, { preserveDrawingBuffer = false } = {}) {
 
   return {
     scene, camera, renderer, composer, spot, bloom,
-    add: (obj) => scene.add(obj),
+    add: (obj) => { scene.add(obj); renderer.shadowMap.needsUpdate = true; },
+    refreshShadows: () => { renderer.shadowMap.needsUpdate = true; },
+    /** Compiles every material for the current scene so nothing stalls on first sight. */
+    warmUp: () => renderer.compileAsync(scene, camera),
     onTick: loop.onTick,
     start: loop.start,
     stop: loop.stop,
