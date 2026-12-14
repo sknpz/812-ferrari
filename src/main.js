@@ -10,29 +10,10 @@ import { mountGate } from './ui/gate.js';
 import { mountMute } from './ui/mute.js';
 import { createAudioEngine } from './audio/engine.js';
 import { createStage, hasWebGL } from './scene/stage.js';
+import { loadCar } from './scene/car.js';
 
 const MODEL_URL = '/models/812.glb';
 const SAMPLES = { ignition: '/audio/ignition.mp3', idle: '/audio/idle.mp3' };
-
-/** Streams a file and reports 0..1. A 404 counts as done (the car falls back to a placeholder). */
-async function fetchWithProgress(url, onProgress) {
-  const res = await fetch(url);
-  if (res.status === 404) { onProgress(1); return null; }
-  if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
-  const total = Number(res.headers.get('content-length')) || 0;
-  const reader = res.body.getReader();
-  const chunks = [];
-  let received = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    chunks.push(value);
-    received += value.length;
-    if (total) onProgress(Math.min(0.99, received / total));
-  }
-  onProgress(1);
-  return new Blob(chunks).arrayBuffer();
-}
 
 const store = createStore();
 const webgl = hasWebGL();
@@ -65,4 +46,13 @@ mountGate(document.getElementById('gate'), {
   onRetry: () => location.reload(),
 });
 
-fetchWithProgress(MODEL_URL, (f) => progress.update('car', f)).catch((err) => progress.fail('car', err));
+let car = null;
+if (stage) {
+  loadCar(MODEL_URL, { onProgress: (f) => progress.update('car', f) })
+    .then((c) => {
+      car = c;
+      stage.add(c.root);
+      if (isTest) window.__car = c;
+    })
+    .catch((err) => progress.fail('car', err));
+}
