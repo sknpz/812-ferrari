@@ -9,18 +9,10 @@ import { ASSETS, creditsText } from './core/credits.js';
 import { mountGate } from './ui/gate.js';
 import { mountMute } from './ui/mute.js';
 import { createAudioEngine } from './audio/engine.js';
+import { createStage, hasWebGL } from './scene/stage.js';
 
 const MODEL_URL = '/models/812.glb';
 const SAMPLES = { ignition: '/audio/ignition.mp3', idle: '/audio/idle.mp3' };
-
-function hasWebGL() {
-  try {
-    const c = document.createElement('canvas');
-    return Boolean(c.getContext('webgl2') || c.getContext('webgl'));
-  } catch {
-    return false;
-  }
-}
 
 /** Streams a file and reports 0..1. A 404 counts as done (the car falls back to a placeholder). */
 async function fetchWithProgress(url, onProgress) {
@@ -43,6 +35,11 @@ async function fetchWithProgress(url, onProgress) {
 }
 
 const store = createStore();
+const webgl = hasWebGL();
+const isTest = new URLSearchParams(location.search).has('test');
+const stage = webgl ? createStage(document.getElementById('stage'), { preserveDrawingBuffer: isTest }) : null;
+stage?.start();
+if (isTest) window.__stage = stage;
 const progress = createProgress({ car: 3 });
 
 const audio = createAudioEngine({ samples: SAMPLES });
@@ -64,7 +61,7 @@ document.querySelector('#disclaimer .credits').textContent = creditsText(ASSETS)
 mountGate(document.getElementById('gate'), {
   store,
   progress,
-  hasWebGL: hasWebGL(),
+  hasWebGL: webgl,
   onRetry: () => location.reload(),
 });
 
